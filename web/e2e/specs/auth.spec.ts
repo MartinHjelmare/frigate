@@ -177,3 +177,27 @@ test.describe("Auth: login redirect @high", () => {
     });
   }
 });
+
+test.describe("Auth: profile request dedupe @high @mobile", () => {
+  test("only one /api/profile request fires on initial load", async ({
+    frigateApp,
+  }) => {
+    // AuthProvider (auth-context) and the settings menus (GeneralSettings,
+    // AccountSettings) all mount together on "/" and each call useSWR for
+    // the profile. They share one cache key, so SWR dedupes them into a
+    // single request.
+    const profileRequests: string[] = [];
+    frigateApp.page.on("request", (req) => {
+      if (/\/api\/profile(\?|$)/.test(req.url())) {
+        profileRequests.push(req.url());
+      }
+    });
+
+    await frigateApp.goto("/");
+    // Wait for network activity to settle so any duplicate request has had
+    // a chance to fire.
+    await frigateApp.page.waitForLoadState("networkidle");
+
+    expect(profileRequests).toHaveLength(1);
+  });
+});
