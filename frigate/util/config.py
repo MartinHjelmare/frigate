@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import shutil
+import threading
 from functools import cache
 from typing import Any
 
@@ -1178,13 +1179,23 @@ def convert_area_to_pixels(
 class StreamInfoRetriever:
     def __init__(self) -> None:
         self.stream_cache: dict[str, tuple[int, int]] = {}
+        # Guards stream_cache reads/writes: get_stream_info may be called
+        # concurrently for different paths from a thread pool during config
+        # load, so the cache dict itself must not be read/written unguarded.
+        self._cache_lock = threading.Lock()
 
     def get_stream_info(self, ffmpeg, path: str) -> str:
-        if path in self.stream_cache:
-            return self.stream_cache[path]
+        with self._cache_lock:
+            if path in self.stream_cache:
+                return self.stream_cache[path]
 
+        # The actual probe runs outside the lock so concurrent probes of
+        # different paths (from separate threads) don't block each other.
         info = asyncio.run(get_video_properties(ffmpeg, path))
-        self.stream_cache[path] = info
+
+        with self._cache_lock:
+            self.stream_cache[path] = info
+
         return info
 
 
