@@ -1,5 +1,6 @@
 import { useContext, useEffect } from "react";
 import { Navigate, Outlet } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { AuthContext } from "@/context/auth-context";
 import ActivityIndicator from "../indicators/activity-indicator";
 import {
@@ -7,6 +8,23 @@ import {
   isRedirectingToLogin,
   setRedirectingToLogin,
 } from "@/api/auth-redirect";
+
+// Loading spinner, with a starting-up message while the backend is unreachable.
+function LoadingState({ startingUp }: { startingUp: boolean }) {
+  const { t } = useTranslation(["components/auth"]);
+
+  return (
+    <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-3">
+      <ActivityIndicator />
+      {startingUp && (
+        <div className="max-w-xs text-center text-sm text-muted-foreground">
+          <p>{t("startingUp.title")}</p>
+          <p>{t("startingUp.detail")}</p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function ProtectedRoute({
   requiredRoles,
@@ -39,15 +57,11 @@ export default function ProtectedRoute({
 
   // Wait for config to provide required roles
   if (!requiredRoles) {
-    return (
-      <ActivityIndicator className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />
-    );
+    return <LoadingState startingUp={auth.isStartingUp} />;
   }
 
   if (auth.isLoading) {
-    return (
-      <ActivityIndicator className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />
-    );
+    return <LoadingState startingUp={auth.isStartingUp} />;
   }
 
   // Unauthenticated mode

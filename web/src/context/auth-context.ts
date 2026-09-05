@@ -5,6 +5,10 @@ export interface AuthState {
   allowedCameras: string[];
   isLoading: boolean;
   isAuthenticated: boolean; // true if auth is required
+  // True while the backend looks unreachable (no response, or a 500/502/503/504)
+  // rather than rejecting the request. nginx serves the app shell before
+  // the backend is up, so this drives the starting-up message.
+  isStartingUp: boolean;
 }
 
 interface AuthContextType {
@@ -19,6 +23,7 @@ export const AuthContext = createContext<AuthContextType>({
     allowedCameras: [],
     isLoading: true,
     isAuthenticated: false,
+    isStartingUp: false,
   },
   login: () => {},
   logout: () => {},
